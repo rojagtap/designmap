@@ -1,0 +1,166 @@
+{
+  "elements": {
+    "notify": {
+      "name": "Notify",
+      "role": "The notification framework",
+      "component": "framework",
+      "tier": 1
+    },
+    "notify.core": {
+      "name": "Core",
+      "role": "Coordinates notification delivery",
+      "component": "core",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.core.dispatcher": {
+      "name": "Dispatch module",
+      "role": "Defines routing coordination",
+      "component": "core",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.core.executor": {
+      "name": "Executor module",
+      "role": "Defines execution services",
+      "component": "core",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.core.ports": {
+      "name": "Ports module",
+      "role": "Defines the channel contract",
+      "component": "core",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.core.registry": {
+      "name": "Registry module",
+      "role": "Defines channel registration",
+      "component": "core",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.templates": {
+      "name": "Templates",
+      "role": "Template rendering package",
+      "component": "templates",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.templates.renderer": {
+      "name": "Renderer module",
+      "role": "Defines rendering contracts and implementations",
+      "component": "templates",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.adapters": {
+      "name": "Adapters",
+      "role": "Channel implementations",
+      "component": "adapters",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.adapters.email": {
+      "name": "Email module",
+      "role": "Defines email delivery",
+      "component": "adapters",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.adapters.chat": {
+      "name": "chat module",
+      "role": "Defines chat delivery",
+      "component": "adapters",
+      "tier": 1,
+      "owner": "notify"
+    },
+    "notify.core.dispatcher.Dispatcher": {
+      "name": "Dispatcher",
+      "role": "Routes jobs to registered channels",
+      "owner": "notify.core.dispatcher",
+      "component": "core",
+      "tier": 1
+    },
+    "notify.core.executor.Executor": {
+      "name": "Executor",
+      "role": "Executes notification jobs",
+      "owner": "notify.core.executor",
+      "component": "core",
+      "tier": 1
+    },
+    "notify.core.ports.ChannelPort": {
+      "name": "Channel port",
+      "kind": "interface",
+      "role": "Defines the sending contract",
+      "owner": "notify.core.ports",
+      "component": "core",
+      "tier": 1
+    },
+    "notify.core.registry.ChannelRegistry": {
+      "name": "Channel registry",
+      "role": "Stores named channel implementations",
+      "owner": "notify.core.registry",
+      "component": "core",
+      "tier": 1
+    },
+    "notify.templates.renderer.TemplateRenderer": {
+      "name": "Template renderer",
+      "kind": "interface",
+      "role": "Defines the rendering contract",
+      "owner": "notify.templates.renderer",
+      "component": "templates",
+      "tier": 1
+    },
+    "notify.templates.renderer.MustacheRenderer": {
+      "name": "Mustache renderer",
+      "role": "Renders format templates",
+      "owner": "notify.templates.renderer",
+      "component": "templates",
+      "tier": 1
+    },
+    "notify.adapters.email.EmailAdapter": {
+      "name": "Email adapter",
+      "kind": "adapter",
+      "role": "Sends email notifications",
+      "owner": "notify.adapters.email",
+      "component": "adapters",
+      "tier": 1
+    },
+    "notify.adapters.email.BackoffCalc": {
+      "name": "Backoff calculator",
+      "role": "Computes email retry delays",
+      "owner": "notify.adapters.email.EmailAdapter",
+      "component": "adapters",
+      "tier": 2
+    },
+    "notify.adapters.chat.ChatAdapter": {
+      "name": "chat adapter",
+      "kind": "adapter",
+      "role": "Sends chat notifications",
+      "owner": "notify.adapters.chat",
+      "component": "adapters",
+      "tier": 1
+    }
+  },
+  "components": {
+    "framework": {
+      "name": "Framework",
+      "role": "Notification delivery"
+    },
+    "core": {
+      "name": "Core",
+      "role": "Coordination and contracts"
+    },
+    "templates": {
+      "name": "Templates",
+      "role": "Rendering"
+    },
+    "adapters": {
+      "name": "Adapters",
+      "role": "Channel integrations"
+    }
+  },
+  "renames": []
+}

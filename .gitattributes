@@ -1,0 +1,5 @@
+# Stable generated-manifest hashes and upstream payload checksums across clones.
+* text=auto eol=lf
+*.jar binary
+# Preserve upstream bytes, including original license line endings/whitespace.
+designmap/**/vendor/** -text -whitespace

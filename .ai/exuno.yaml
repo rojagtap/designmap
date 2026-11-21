@@ -1,0 +1,22 @@
+# Optional contributor-instruction generation.
+exuno_version: "0.47.0"
+format: 3
+outputs: committed
+# Keep distributions limited to project-authored instructions and skills.
+base_skills: false
+tools:
+  enabled:
+    - claude
+    - codex
+    - copilot
+source:
+  agents: ".ai/src/AGENTS.md"
+  rules: ".ai/src/rules"
+  skills: ".ai/src/skills"
+  commands: ".ai/src/commands"
+  subagents: ".ai/src/agents"
+  tools: ".ai/src/tools"
+post_sync:
+  skip: true
+gitignore:
+  update: false

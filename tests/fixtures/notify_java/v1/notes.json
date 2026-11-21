@@ -1,0 +1,109 @@
+{
+  "elements": {
+    "notify.core.ports": {
+      "name": "ports module",
+      "tier": 1,
+      "component": "core"
+    },
+    "notify.core.ChannelPort": {
+      "name": "ChannelPort",
+      "tier": 1,
+      "owner": "notify.core.ports",
+      "component": "core",
+      "kind": "interface"
+    },
+    "notify.core.executor": {
+      "name": "executor module",
+      "tier": 1,
+      "component": "core"
+    },
+    "notify.core.Executor": {
+      "name": "Executor",
+      "tier": 1,
+      "owner": "notify.core.executor",
+      "component": "core"
+    },
+    "notify.core.dispatcher": {
+      "name": "dispatcher module",
+      "tier": 1,
+      "component": "core"
+    },
+    "notify.core.Dispatcher": {
+      "name": "Dispatcher",
+      "tier": 1,
+      "owner": "notify.core.dispatcher",
+      "component": "core"
+    },
+    "notify.core.registry": {
+      "name": "registry module",
+      "tier": 1,
+      "component": "core"
+    },
+    "notify.core.ChannelRegistry": {
+      "name": "ChannelRegistry",
+      "tier": 1,
+      "owner": "notify.core.registry",
+      "component": "core"
+    },
+    "notify.adapters.email.email": {
+      "name": "email module",
+      "tier": 1,
+      "component": "adapters"
+    },
+    "notify.adapters.email.BackoffCalc": {
+      "name": "BackoffCalc",
+      "tier": 1,
+      "owner": "notify.adapters.email.email",
+      "component": "adapters"
+    },
+    "notify.adapters.email.EmailAdapter": {
+      "name": "EmailAdapter",
+      "tier": 1,
+      "owner": "notify.adapters.email.email",
+      "component": "adapters"
+    },
+    "notify.adapters.chat.chat": {
+      "name": "chat module",
+      "tier": 1,
+      "component": "adapters"
+    },
+    "notify.adapters.chat.ChatAdapter": {
+      "name": "ChatAdapter",
+      "tier": 1,
+      "owner": "notify.adapters.chat.chat",
+      "component": "adapters"
+    },
+    "notify.templates.renderer": {
+      "name": "renderer module",
+      "tier": 1,
+      "component": "templates"
+    },
+    "notify.templates.TemplateRenderer": {
+      "name": "TemplateRenderer",
+      "tier": 1,
+      "owner": "notify.templates.renderer",
+      "component": "templates"
+    },
+    "notify.templates.MustacheRenderer": {
+      "name": "MustacheRenderer",
+      "tier": 1,
+      "owner": "notify.templates.renderer",
+      "component": "templates"
+    }
+  },
+  "components": {
+    "core": {
+      "name": "Core",
+      "role": "Coordination and contracts"
+    },
+    "adapters": {
+      "name": "Adapters",
+      "role": "Channel delivery"
+    },
+    "templates": {
+      "name": "Templates",
+      "role": "Rendering"
+    }
+  },
+  "renames": []
+}

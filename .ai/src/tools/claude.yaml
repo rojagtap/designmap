@@ -1,0 +1,4 @@
+# Empty settings deliberately install no executable hooks.
+targets:
+  guard:
+    dest: ""

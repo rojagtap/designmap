@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map · Designmap</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/components.css"><link rel="stylesheet" href="app.css">
+<script>try{var t=localStorage.getItem('designmap-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="data.js"></script><script defer src="vendor/elk/elk.bundled.js"></script><script defer src="layout.js"></script><script defer src="app.js"></script><script defer src="assets/base.js"></script>
+</head><body data-page="map">
+<header class="top"><a class="brand" href="index.html">Designmap<span class="tag">read-only design</span></a><nav aria-label="Pages"><a href="index.html" aria-current="page">1 · Map</a><a href="compare.html">2 · Compare</a></nav><button class="theme-btn" id="theme-btn" type="button">Dark mode</button></header>
+<main><p id="proposal-banner" class="proposal-banner" hidden>Proposal — not approved yet</p><section class="card system-intro"><h1>What this system does</h1><p id="system-intro"></p></section>
+<section class="review-strip" aria-label="Review progress"><a id="review-link"></a><div id="review-progress"></div></section>
+<section class="card map-surface" aria-label="Design map"><div class="map-toolbar"><div id="breadcrumb"></div><button id="show-everything" aria-pressed="false">Show everything</button><span id="map-range" class="small"></span></div><div id="map-diagram" class="diagram-viewport"></div></section><section id="undescribed"></section>
+<footer><div id="map-legend"></div>Exact snapshot data · All assets local · Approvals and requests happen in chat</footer></main><dialog id="class-popup" class="class-popup" aria-labelledby="popup-title"></dialog>
+</body></html>

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Resolve the checkout in Python so symlinks work on both macOS and Linux.
+exec python3 -c '
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(sys.argv.pop(1)).resolve().parents[1]))
+from designmap.__main__ import main
+sys.exit(main())
+' "$0" "$@"

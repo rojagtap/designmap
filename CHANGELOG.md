@@ -1,0 +1,21 @@
+# Changelog
+
+## Unreleased
+
+- Persistent checkout-based CLI and Codex/Claude skill installation, with conflict
+  checks and support for custom user directories.
+- Launcher works through symlinks and from other working directories.
+- AgentSync/Exuno 0.47 configuration and valid empty MCP configuration; retain
+  empty settings and hooks without importing generator-owned skills.
+- Ignore local design state, environment files and generator backups for public
+  repositories; document privacy of custom output directories.
+- GitHub Actions tests on Python 3.11 and 3.14 with Node.js and Java available.
+
+## 0.1.0
+
+- Exact Python, TypeScript/JavaScript and Java declaration extraction.
+- Immutable design snapshots, whole-module proposals, exact diffs and story coverage.
+- Offline Map and Compare pages with shared layout across versions.
+- Optional design-sync skill and bundled notification fixtures.
+- Project-owned render assets with no remote diagram loader.
+- Shared contributor instructions for Claude, Codex and Copilot via optional AgentSync.
