@@ -3,7 +3,8 @@
 Keep a human's understanding of a low-level design (LLD) in sync with coding
 agents. designmap extracts exact source declarations, compares approved states,
 and renders a read-only Map and Compare view. An agent writes the names, roles,
-design principles and change stories. The human reviews them and approves in chat.
+design principles and change stories, and can draw SVGs for the review. The
+human reviews them and approves in chat.
 
 **Tools give exact facts; the LLM gives meaning; approvals happen in chat.**
 Coverage is bookkeeping, not a judgment that the design or behavior is correct.
@@ -41,8 +42,7 @@ Run `python3 -m designmap` from this directory, or use the installed command fro
 working directory. The ZIP deliberately normalizes all file permissions to 0644,
 so the launcher needs the `chmod` step. TypeScript/JavaScript extraction needs
 Node.js; Java extraction needs a JDK (`java` and `javac`, JDK 21 recommended).
-Node.js also computes the renderer's persisted layout; without it, the browser
-computes layout when the page opens. Vendored parsers and layout code work offline.
+Rendering uses Python and works offline. The vendored parsers also work offline.
 
 ## Quickstart
 
@@ -101,8 +101,18 @@ clears proposals, and updates stories ending at `current` to the new vN.
 
 Install [skill/SKILL.md](skill/SKILL.md) using [skill/README.md](skill/README.md)
 in an agent host that supports skills. It guides the agent through notes, stories,
-exact coverage, independent review and chat approval. It is optional; the CLI
-does not call a model or install any skill.
+SVG diagrams, exact coverage, independent review and chat approval. The agent
+draws the SVGs as part of its review work. The CLI renders the files it is given.
+
+Ask the agent to draw a system overview in `map.svg` inside your design directory.
+For a change story, put an SVG alongside the Markdown file with the same name
+(for example, `stories/adapter-retries.svg`). Run `designmap render` again to
+embed them as read-only images. The Map shows the current overview and Compare
+shows each story's image in that story's version range. Without SVGs, the pages
+still show the component, element and change cards.
+
+Existing facts and snapshots work as-is. Use a fresh `--out` directory if you
+want a clean export without the old renderer's leftover assets.
 
 ## Data layout
 
@@ -116,7 +126,8 @@ Each feature owns a design directory:
 | `proposal/` | Agent: whole-module source stubs and optional `REMOVED` list |
 | `stories/*.md` | Agent: exact claims, version range, explanation and approval status |
 | `snapshots/vN/` | Tool: immutable facts, notes, MAP and version metadata |
-| `layout.json` | Renderer: cached union geometry across versions |
+| `map.svg` | Optional agent-drawn system overview for the latest Map |
+| `stories/*.svg` | Optional agent-drawn diagram for the story with the same filename stem |
 | `site/` | Renderer: read-only offline pages and assets |
 
 Facts use exact qualified IDs; notes supply all grouping and design meaning.
@@ -138,8 +149,8 @@ python3 -m unittest
 ```
 
 GitHub Actions runs the suite on Python 3.11 and 3.14 with Node.js 24 and JDK 21.
-Tests use temporary fixture copies, not personal repositories. Adapter and
-Node-based renderer test classes print a reason and skip when their required
+Tests use temporary fixture copies, not personal repositories. Adapter test
+classes print a reason and skip when their required
 tools are absent. See [DEPENDENCIES.md](DEPENDENCIES.md) for upstream licenses
 and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 

@@ -1,15 +1,15 @@
 """Offline presentation of exact facts and author-supplied meaning."""
 
+from base64 import b64encode
 import json
 import difflib
 from pathlib import Path
 import re
 import shutil
-import subprocess
 
 from designmap.cover import coverage
 from designmap.diff import renamed
-from designmap.schema import load_state, read_json, write_json
+from designmap.schema import load_state
 from designmap.stories import read_stories
 from designmap.storage import current_state
 
@@ -45,6 +45,12 @@ def map_content(path):
         elif active:
             section.append(line)
     return reviewed, "\n".join(section).strip() or "Not described yet."
+
+
+def svg_image(path):
+    if path.is_file():
+        return "data:image/svg+xml;base64," + b64encode(path.read_bytes()).decode("ascii")
+    return None
 
 
 def build_data(directory):
@@ -85,22 +91,12 @@ def build_data(directory):
                     return notes["elements"][identifier].get("name", identifier.rsplit(".", 1)[-1])
             return identifier.rsplit(".", 1)[-1]
         return re.sub(r"\??\b\w+(?:\.\w+)+", reference, value)
-    layout_path = directory / "layout.json"
-    layout = read_json(layout_path) if layout_path.exists() else {}
-
-    def pin(note):
-        override = note.get("layout")
-        if override is not None and (not isinstance(override, dict) or
-                any(type(override.get(k)) not in (int, float) for k in ("x", "y"))):
-            raise ValueError("layout override requires numeric x and y")
-        return override
-
     versions = {}
     for version, (facts, notes) in states.items():
         components = []
         for identifier, note in sorted(notes["components"].items()):
             components.append({"id": identifier, "name": text(note["name"]), "role": text(note["role"]),
-                               "layoutOverride": pin(note), "kind": "component"})
+                               "kind": "component"})
         elements = []
         parents = {e["dst"]: e["src"] for e in facts["edges"] if e["kind"] == "contains"}
         not_described = {}
@@ -136,7 +132,6 @@ def build_data(directory):
                              "tier": note.get("tier"), "component": component,
                              "owner": canonical(note["owner"]) if note.get("owner") else None,
                              "parent": canonical(parents[identifier]) if identifier in parents else None,
-                             "layoutOverride": pin(note),
                              "members": [{"name": m["id"].rsplit(".", 1)[-1], "kind": m["kind"],
                                           "signature": text(m["signature"])} for m in members]})
         _, intro = map_content((directory if version == "current" else directory / "snapshots" / version) / "MAP.md")
@@ -149,6 +144,7 @@ def build_data(directory):
     for story in stories:
         source = (directory / "stories" / (story["slug"] + ".md")).read_text(encoding="utf-8")
         story["prose"] = source.partition("\n\n")[2].strip()
+        story["image"] = svg_image(directory / "stories" / (story["slug"] + ".svg"))
     pairs = {}
     for start, (a, an) in states.items():
         for end, (b, bn) in states.items():
@@ -169,7 +165,7 @@ def build_data(directory):
     clean_display(versions)
     clean_display(pairs)
     return {"order": order, "latest": latest, "reviewedAt": reviewed, "intro": text(intro), "proposal": proposed,
-            "versions": versions, "pairs": pairs, "layout": layout}
+            "versions": versions, "pairs": pairs, "mapImage": svg_image(directory / "map.svg")}
 
 
 def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
@@ -264,7 +260,7 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
         cards.append({"slug": "unexplained-" + re.sub(r"[^a-z0-9]+", "-", identifier.lower()).strip("-"),
                       "title": label + " · unexplained change", "prose": "Nobody explained this change. The code shows: " + " ".join(e["text"].removeprefix("~ ").rstrip(".") + "." for e in prose_entries),
                       "status": "needs-you", "tradeoff": "", "from": start, "to": end,
-                      "entries": group, "seeds": [identifier], "unexplained": True})
+                      "entries": group, "seeds": [identifier], "unexplained": True, "image": None})
     for story in stories:
         if story.get("from") != start or story.get("to") != end:
             continue
@@ -278,49 +274,6 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
                         seeds.add(shown_id)
             cards.append({**story, "entries": group, "seeds": sorted(seeds), "unexplained": False})
 
-    links = {}
-    for version, facts, notes in ((start, a, an), (end, b, bn)):
-        for edge in facts["edges"]:
-            if edge["kind"] == "contains":
-                continue
-            src, dst = picture_id(renamed(edge["src"], bn["renames"])), picture_id(renamed(edge["dst"], bn["renames"]))
-            if src == dst or src not in visible or dst not in visible:
-                continue
-            key = src + "|" + edge["kind"] + "|" + dst
-            link = links.setdefault(key, {"id": key, "from": src, "to": dst, "label": edge["kind"], "versions": [], "keys": []})
-            if version not in link["versions"]:
-                link["versions"].append(version)
-            for entry in entries:
-                f = entry["fact"]
-                if f.get("kind") == edge["kind"] and picture_id(f["src"]) == src and picture_id(f["dst"]) == dst:
-                    if f["key"] not in link["keys"]:
-                        link["keys"].append(f["key"])
-        for e in versions[version]["elements"]:
-            if e["tier"] == 2 and e["owner"]:
-                key = "owns|" + e["owner"] + "|" + e["id"]
-                link = links.setdefault(key, {"id": key, "from": e["owner"], "to": e["id"], "label": "owns", "versions": [], "keys": [], "ownership": True})
-                if version not in link["versions"]:
-                    link["versions"].append(version)
-    for card in cards:
-        seeds = set(card["seeds"])
-        shown = set(seeds)
-        claimed_keys = {e["fact"]["key"] for e in card["entries"]}
-        for link in links.values():
-            if link.get("ownership") or not link["keys"]:
-                continue
-            if claimed_keys.intersection(link["keys"]):
-                shown.update((link["from"], link["to"]))
-            elif link["from"] in seeds and link["to"] not in targets:
-                shown.add(link["to"])
-            elif link["to"] in seeds and link["from"] not in targets:
-                shown.add(link["from"])
-        for v in (versions[start], versions[end]):
-            for e in v["elements"]:
-                if e["id"] in shown and e["tier"] == 2 and e["owner"]:
-                    shown.add(e["owner"])
-        card["shown"] = sorted(shown)
-        card["links"] = [link for link in links.values() if link["from"] in shown and link["to"] in shown
-                         and (link["keys"] or link.get("ownership"))]
     changes = {}
     for entry in entries:
         fact = entry["fact"]
@@ -329,27 +282,17 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
         if fact["type"] in {"element-added", "element-removed"} and fact["id"] in (aligned.keys() | be.keys()):
             if (be.get(fact["id"], aligned.get(fact["id"]))["kind"] not in MEMBERS):
                 changes[entry["element"]] = change
-    return {"entries": entries, "cards": cards, "links": list(links.values()), "changes": changes,
+    return {"entries": entries, "cards": cards, "changes": changes,
             "dangling": report["dangling"], "notDescribedUnexplained": hidden_unexplained}
 
 
 def render(directory, out=None):
     directory = Path(directory)
     data = build_data(directory)
-    node = shutil.which("node")
-    if node:
-        result = subprocess.run([node, str(ASSETS / "layout-node.js")], input=json.dumps(data),
-                                text=True, capture_output=True, check=True)
-        data = json.loads(result.stdout)
-        write_json(directory / "layout.json", data["layout"])
-        data["layoutRuntime"] = "node-and-browser"
-    else:
-        data["layoutRuntime"] = "browser-only"
     target = Path(out) if out else directory / "site"
     target.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ASSETS / "assets", target / "assets", dirs_exist_ok=True)
-    shutil.copytree(ASSETS / "vendor", target / "vendor", dirs_exist_ok=True)
-    for name in ("app.js", "app.css", "layout.js", "index.html", "compare.html"):
+    for name in ("app.js", "app.css", "index.html", "compare.html"):
         shutil.copyfile(ASSETS / name, target / name)
     (target / "data.js").write_text("window.DesignData = " + json.dumps(data, ensure_ascii=False,
                                  sort_keys=True, separators=(",", ":")) + ";\n", encoding="utf-8")

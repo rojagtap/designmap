@@ -8,6 +8,7 @@ dist/
 designmap/extract/java/build/
 progress/design/site/
 progress/design/
+progress/*.md
 sample/design/
 .env
 .env.*

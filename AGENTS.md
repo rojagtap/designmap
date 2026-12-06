@@ -8,15 +8,15 @@ humans approve changes in chat.
 
 - `designmap/`: standard-library Python core, shared schema and CLI.
 - `designmap/extract/`: Python, TypeScript/JavaScript and Java adapters.
-- `designmap/render/`: offline, read-only Map and Compare pages and layout code.
+- `designmap/render/`: offline, read-only Map and Compare pages with optional SVG images.
 - `skill/`: optional agent workflow and installation instructions.
 - `tests/`: unit tests and synthetic notification fixtures.
-- `designmap/**/vendor/`: unchanged upstream parsers and layout code with licenses.
+- `designmap/**/vendor/`: unchanged upstream parsers with licenses.
 
 ## Tests
 
 Run `python3 -m unittest` from the repository root with Python 3.11+.
-Node.js and a JDK exercise the other adapters and persisted layout; tests print
+Node.js and a JDK exercise the other adapters; tests print
 skip reasons when those tools are missing. No package download is needed.
 
 ## Core rules

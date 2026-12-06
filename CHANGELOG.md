@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Replace automatic diagram layout with optional agent-authored SVGs on Map
+  and Compare. Keep component cards, change stories and exact details usable
+  without diagrams. Rendering no longer requires ELK or Node.js for layout.
+
 - Persistent checkout-based CLI and Codex/Claude skill installation, with conflict
   checks and support for custom user directories.
 - Launcher works through symlinks and from other working directories.

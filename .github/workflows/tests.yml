@@ -28,5 +28,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Test all adapters, offline layout and local installation
+      - name: Test all adapters, offline rendering and local installation
         run: python3 -m unittest -v

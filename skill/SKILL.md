@@ -31,7 +31,8 @@ changes. Unexplained changes must be visible; never hide them with stale stubs.
 3. Notes are required only for elements claimed by stories or in the question: names,
    tiers, owners, roles, components and explicit agreed renames. Missing notes
    mean not design-relevant yet, never an error.
-4. Write stories, render and link the Map/cards and MAP.md from progress.
+4. Write stories, draw any diagrams that help the review, render and link the
+   Map/cards and MAP.md from progress.
 5. Proposal approval in chat only sets story status to approved; it creates
    no version. Take one snapshot per task after build, verify and final chat approval.
 
@@ -65,11 +66,26 @@ changes. Unexplained changes must be visible; never hide them with stale stubs.
    agent host's supported review mechanism and read-only access. Follow the
    host's permissions. If independent review is unavailable or prohibited,
    disclose that limitation; never claim a pass.
-7. Render. Send each question with `site/compare.html?a=vN&b=current#slug`.
+7. Refresh the relevant SVGs, then render. Send each question with
+   `site/compare.html?a=vN&b=current#slug`.
 8. After build, verify and final chat approval, set statuses, snapshot once and
    render. Only snapshots create versions and rewrite to: current to the new vN.
    After snapshot, clear agreed renames from current notes, not historical notes.
    Green work without a question needs one line.
+
+## Draw diagrams
+
+Draw SVG markup directly from the exact facts, cards and agreed design meaning.
+Save a current system overview as `map.svg` in the design directory. For a story
+that benefits from a visual, save `stories/<slug>.svg` alongside its Markdown.
+Focus on the relationship or change being explained. Use one clear reading
+direction, short labels, and a before/after composition when it clarifies the
+change. Show only supported relationships and keep review evidence in the cards.
+
+Make each SVG self-contained: include a `viewBox`, readable labels and enough
+contrast on its own background. Use SVG shapes and text with no external
+fonts or images. Preview the rendered page for clipped labels, overlaps and
+readability. If a diagram no longer matches the design, update or remove it.
 
 ## Stories
 

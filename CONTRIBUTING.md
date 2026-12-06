@@ -1,7 +1,7 @@
 # Contributing
 
 Use Python 3.11+ and run `python3 -m unittest`. Install Node.js and a JDK to
-exercise all adapters and persisted renderer layout; missing tools are reported
+exercise all adapters; missing tools are reported
 as skipped test classes. No package download is needed to run the tests.
 
 Keep changes small. Add behavior tests using synthetic fixtures or temporary

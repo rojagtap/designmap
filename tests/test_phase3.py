@@ -269,29 +269,5 @@ class PhaseThreeTest(unittest.TestCase):
         self.assertIn("-Agreement\n\\ No newline at end of file", difference)
         self.assertIn("+Agreement", difference)
 
-    def test_merged_same_name_frames_in_map_and_story(self):
-        if not shutil.which("node"):
-            reason = "Persisted renderer frame layout requires node on PATH"
-            print("SKIP: " + reason)
-            self.skipTest(reason)
-        notes = read_json(self.design / "notes.json")
-        notes["components"]["templates"]["name"] = "Template module"
-        notes["elements"]["notify.templates.renderer"]["name"] = "Template module"
-        write_json(self.design / "notes.json", notes)
-        snapshot(self.design)
-        self.stub("notify.templates.renderer", "class Replacement: ...\n")
-        notes["elements"]["notify.templates.renderer.Replacement"] = {
-            "name": "Replacement", "tier": 1, "component": "templates", "owner": "notify.templates.renderer"}
-        write_json(self.design / "notes.json", notes)
-        site = render(self.design)
-        data = json.loads((site.parent / "data.js").read_text().removeprefix("window.DesignData = ").removesuffix(";\n"))
-        frames = data["layout"]["map"]["frames"]
-        merged = next(f for f in frames if f["id"] == "templates")
-        self.assertEqual(merged["moduleId"], "notify.templates.renderer")
-        self.assertFalse(any(f["id"] == "notify.templates.renderer" for f in frames))
-        for card in data["pairs"]["v1:current"]["cards"]:
-            self.assertFalse(any(f["id"] == "notify.templates.renderer" for f in card["diagram"]["frames"]))
-
-
 if __name__ == "__main__":
     unittest.main()
