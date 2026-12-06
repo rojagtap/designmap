@@ -1,6 +1,6 @@
 """Exact comparison, with only explicitly declared id mappings."""
 
-from designmap.schema import COMPARE_FIELDS, NOTE_FIELDS
+from designmap.schema import COMPARE_FIELDS, NOTE_FIELDS, OPTIONAL_FIELDS
 
 
 def renamed(identifier, renames):
@@ -40,10 +40,11 @@ def compare(a_facts, a_notes, b_facts, b_notes):
                           "element": a[identifier], "notes": keyed(a_notes["elements"], renames).get(identifier, {})})
         else:
             for field in COMPARE_FIELDS:
-                if a[identifier][field] != b[identifier][field]:
+                before = a[identifier].get(field, OPTIONAL_FIELDS.get(field))
+                after = b[identifier].get(field, OPTIONAL_FIELDS.get(field))
+                if before != after:
                     facts.append({"key": f"el~:{identifier}:{field}", "type": "element-changed",
-                                  "id": identifier, "field": field,
-                                  "before": a[identifier][field], "after": b[identifier][field]})
+                                  "id": identifier, "field": field, "before": before, "after": after})
     unavailable = a_facts.get("not_in_proposal", []) + b_facts.get("not_in_proposal", [])
     def module_sources(state):
         modules = {e["file"]: e["id"] for e in state["elements"] if e["kind"] == "module"}
@@ -76,6 +77,32 @@ def compare(a_facts, a_notes, b_facts, b_notes):
     return sorted(facts, key=lambda fact: fact["key"])
 
 
+def signature_rows(element, indent="  ", convert=str):
+    """One labelled row per overload, then the implementation; None for a plain element."""
+    if not element.get("overloads"):
+        return None
+    rows = [("Overload", signature) for signature in element["overloads"]]
+    if element["signature"]:
+        rows.append(("Implementation", element["signature"]))
+    return [f"{indent}{label:<16}{convert(signature)}" for label, signature in rows]
+
+
+def change_block(fact, overloaded, convert=str):
+    """Before and after on separate lines when signatures change on an overloaded element."""
+    field = fact["field"]
+    if field == "overloads":
+        label, rows = "Overload", lambda value: value
+    elif field == "signature" and overloaded:
+        label, rows = "Implementation", lambda value: [value] if value else []
+    else:
+        return None
+    lines = []
+    for side in ("before", "after"):
+        lines.append(f"  {side.capitalize()}:")
+        lines += [f"    {label:<16}{convert(signature)}" for signature in rows(fact[side])] or ["    none"]
+    return "\n".join(lines)
+
+
 def format_fact(fact):
     if "before" in fact:
         return f"{fact['key']}: {fact['before']} → {fact['after']}"
@@ -103,6 +130,8 @@ def element_groups(facts, a_facts, b_facts, b_notes):
 def grouped_text(facts, a_facts, a_notes, b_facts, b_notes, claims=None):
     annotations = keyed(a_notes["elements"], b_notes["renames"])
     annotations.update(b_notes["elements"])
+    overloaded = {renamed(e["id"], b_notes["renames"]) for e in a_facts["elements"] if e.get("overloads")}
+    overloaded |= {e["id"] for e in b_facts["elements"] if e.get("overloads")}
     lines = []
     for identifier, entries in sorted(element_groups(facts, a_facts, b_facts, b_notes).items()):
         pieces = []
@@ -133,7 +162,8 @@ def grouped_text(facts, a_facts, a_notes, b_facts, b_notes, claims=None):
             else:
                 field = fact.get("field", "id")
                 text = f"~ {field}" + (f" on member {name}" if member else "")
-                text += f" {fact['before']} → {fact['after']}"
+                block = change_block(fact, subject in overloaded) if kind == "element-changed" else None
+                text += f"\n{block}" if block else f" {fact['before']} → {fact['after']}"
             if claims is not None:
                 text += f" [{', '.join(claims[fact['key']]) or 'unexplained'}]"
             pieces.append(text)

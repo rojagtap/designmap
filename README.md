@@ -131,6 +131,12 @@ Each feature owns a design directory:
 | `site/` | Renderer: read-only offline pages and assets |
 
 Facts use exact qualified IDs; notes supply all grouping and design meaning.
+A Python function with `@overload` declarations (decorators that resolve to
+`typing.overload` or `typing_extensions.overload`) is one element. Its optional
+`overloads` field lists each declared signature in source order, and `signature`
+holds the implementation's, or is empty when there is none (stubs, protocols).
+A class with an overloaded `__init__` copies both. Other repeated definitions
+are still rejected.
 Stories claim exact IDs or fact keys for a specific version range. Missing notes
 are informational; unexplained changes and dangling references are coverage gaps.
 Extraction records local source paths so `current` can be refreshed. Snapshots

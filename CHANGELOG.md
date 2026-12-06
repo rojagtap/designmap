@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Python `@overload` support: one element per function, with every declared
+  overload signature in the new optional `overloads` field. `show`, `diff` and
+  the Map popup display overloads; classes copy an overloaded `__init__`.
+  `diff` and Compare show a changed overload list as before/after blocks with
+  one `Overload` row per signature, and an added or removed overloaded function
+  or method with every overload and its `Implementation` row.
+
 - Replace automatic diagram layout with optional agent-authored SVGs on Map
   and Compare. Keep component cards, change stories and exact details usable
   without diagrams. Rendering no longer requires ELK or Node.js for layout.

@@ -18,6 +18,11 @@ def dotted(node):
     return None
 
 
+def function_signature(node):
+    signature = f"({ast.unparse(node.args)})"
+    return signature + (f" -> {ast.unparse(node.returns)}" if node.returns else "")
+
+
 def scope_nodes(body):
     """Statements in this lexical scope, excluding nested scope bodies."""
     for node in body:
@@ -68,6 +73,8 @@ class Extractor:
         self.scopes = {}
         self.parents = {}
         self.nodes = {}
+        # Every def of a function id, in source order; only @overload may repeat.
+        self.defs = {}
         self.files = {}
         self.module_roots = set()
 
@@ -105,16 +112,20 @@ class Extractor:
         return ".".join(prefix + ([node.module] if node.module else []))
 
     def collect(self, body, scope, module, file):
-        self.scopes[scope] = {}
+        # Repeated defs of one function share its scope, so do not reset it.
+        self.scopes.setdefault(scope, {})
         for node in scope_nodes(body):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 identifier = f"{scope}.{node.name}"
                 kind = "class" if isinstance(node, ast.ClassDef) else (
                     "method" if self.elements[scope]["kind"] == "class" else "function")
-                signature = "" if kind == "class" else f"({ast.unparse(node.args)})"
-                if kind != "class" and node.returns:
-                    signature += f" -> {ast.unparse(node.returns)}"
-                self.element(identifier, kind, node, file, signature)
+                if kind != "class" and identifier in self.defs:
+                    # Checked against typing.overload once every binding is known.
+                    self.defs[identifier].append(node)
+                else:
+                    self.element(identifier, kind, node, file, "" if kind == "class" else function_signature(node))
+                    if kind != "class":
+                        self.defs[identifier] = [node]
                 self.bind(scope, node.name, identifier)
                 self.parents[identifier] = scope
                 self.nodes[identifier] = (node, module)
@@ -203,6 +214,20 @@ class Extractor:
                     parent = self.parents.get(parent)
             current = parent
         return "builtins." + text if parts[0] in vars(builtins) else "?" + text
+
+    def overloads(self):
+        """Group a function's defs: every def but the last must be an @overload."""
+        for identifier, defs in self.defs.items():
+            parent = self.parents[identifier]
+            flags = [any(self.resolve(dotted(item) or ast.unparse(item), parent) in
+                         {"typing.overload", "typing_extensions.overload"} for item in node.decorator_list)
+                     for node in defs]
+            if not all(flags[:-1]):
+                raise ValueError(f"duplicate definition: {identifier}")
+            if any(flags):
+                element = self.elements[identifier]
+                element["overloads"] = [function_signature(node) for node, flag in zip(defs, flags) if flag]
+                element["signature"] = "" if flags[-1] else function_signature(defs[-1])
 
     def internal_or_unresolved(self, target):
         return target.startswith("?") or target in self.elements
@@ -332,6 +357,7 @@ class Extractor:
         self.module_roots = {module.split(".")[0] for module in self.modules}
         for module, (tree, _) in self.modules.items():
             self.collect(tree.body, module, module, self.files[module])
+        self.overloads()
         self.edges = {(src, kind, self.canonical(dst, dst) if kind == "imports" and not dst.startswith("?") else dst)
                       for src, kind, dst in self.edges}
         for identifier, (node, module) in self.nodes.items():
@@ -341,6 +367,8 @@ class Extractor:
                 constructor = self.elements.get(identifier + ".__init__")
                 if constructor and constructor["kind"] == "method":
                     element["signature"] = constructor["signature"]
+                    if "overloads" in constructor:
+                        element["overloads"] = constructor["overloads"]
                 element["bases"] = []
                 for base in node.bases:
                     self.scan_expression(base, identifier, parent)
@@ -360,28 +388,31 @@ class Extractor:
                         self.edges.add((identifier, "extends", base))
                 self.scan_body(node.body, identifier, identifier)
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                # node is the last def, the one the name is bound to at runtime.
                 element["abstract"] = any(
                     self.resolve(dotted(item) or ast.unparse(item), parent) == "abc.abstractmethod"
                     for item in node.decorator_list)
-                for arg in node.args.posonlyargs + node.args.args + node.args.kwonlyargs + [
-                    arg for arg in (node.args.vararg, node.args.kwarg) if arg]:
-                    if arg.annotation:
-                        self.annotation(arg.annotation, identifier, parent)
-                        self.scan_expression(arg.annotation, identifier, parent)
-                if node.returns:
-                    self.annotation(node.returns, identifier, parent)
-                    self.scan_expression(node.returns, identifier, parent)
-                for default in node.args.defaults + [item for item in node.args.kw_defaults if item]:
-                    self.scan_expression(default, identifier, parent)
-                self.scan_body(node.body, identifier, identifier)
+                for item in self.defs[identifier]:
+                    for arg in item.args.posonlyargs + item.args.args + item.args.kwonlyargs + [
+                        arg for arg in (item.args.vararg, item.args.kwarg) if arg]:
+                        if arg.annotation:
+                            self.annotation(arg.annotation, identifier, parent)
+                            self.scan_expression(arg.annotation, identifier, parent)
+                    if item.returns:
+                        self.annotation(item.returns, identifier, parent)
+                        self.scan_expression(item.returns, identifier, parent)
+                    for default in item.args.defaults + [d for d in item.args.kw_defaults if d]:
+                        self.scan_expression(default, identifier, parent)
+                    self.scan_body(item.body, identifier, identifier)
             else:
                 self.annotation(node.annotation, identifier, parent)
                 if node.value:
                     self.scan_expression(node.value, identifier, parent)
             if hasattr(node, "decorator_list"):
                 element["decorators"] = [ast.unparse(item) for item in node.decorator_list]
-                for decorator in node.decorator_list:
-                    self.scan_expression(decorator, identifier, parent)
+                for item in self.defs.get(identifier, [node]):
+                    for decorator in item.decorator_list:
+                        self.scan_expression(decorator, identifier, parent)
         for module, (tree, _) in self.modules.items():
             self.scan_body(tree.body, module, module)
         if proposal_modules:

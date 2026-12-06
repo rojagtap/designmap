@@ -13,8 +13,14 @@ def card(query, facts, notes, stories):
     element = elements[identifier]
     note = notes["elements"].get(identifier, {})
     lines = [f"{note.get('name', identifier)} ({identifier})", f"Kind: {element['kind']}",
-             f"Role: {note.get('role', '—')}", f"Owner: {note.get('owner', '—')}",
-             f"Signature: {element['signature'] or '—'}"]
+             f"Role: {note.get('role', '—')}", f"Owner: {note.get('owner', '—')}"]
+    if element.get("overloads"):
+        lines.append("Signature:")
+        lines += [f"  {'Overload':<16}{signature}" for signature in element["overloads"]]
+        if element["signature"]:
+            lines.append(f"  {'Implementation':<16}{element['signature']}")
+    else:
+        lines.append(f"Signature: {element['signature'] or '—'}")
     if element["bases"]:
         lines.append("Bases: " + ", ".join(element["bases"]))
     members = [elements[edge["dst"]] for edge in facts["edges"]
@@ -22,7 +28,9 @@ def card(query, facts, notes, stories):
     if members:
         lines.append("Members:")
         for member in sorted(members, key=lambda item: item["id"])[:7]:
-            lines.append(f"  {member['id'].removeprefix(identifier + '.')} {member['signature']}")
+            count = len(member.get("overloads", []))
+            lines.append(f"  {member['id'].removeprefix(identifier + '.')} {member['signature']}" +
+                         (f" · {count} overloads" if count else ""))
         if len(members) > 7:
             lines.append(f"  … {len(members) - 7} more")
     for direction, endpoint, other in (("Out", "src", "dst"), ("In", "dst", "src")):

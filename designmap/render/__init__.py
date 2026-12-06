@@ -8,7 +8,7 @@ import re
 import shutil
 
 from designmap.cover import coverage
-from designmap.diff import renamed
+from designmap.diff import change_block, renamed, signature_rows
 from designmap.schema import load_state
 from designmap.stories import read_stories
 from designmap.storage import current_state
@@ -133,7 +133,9 @@ def build_data(directory):
                              "owner": canonical(note["owner"]) if note.get("owner") else None,
                              "parent": canonical(parents[identifier]) if identifier in parents else None,
                              "members": [{"name": m["id"].rsplit(".", 1)[-1], "kind": m["kind"],
-                                          "signature": text(m["signature"])} for m in members]})
+                                          "signature": text(m["signature"]),
+                                          "overloads": [text(o) for o in m.get("overloads", [])]}
+                                         for m in members]})
         _, intro = map_content((directory if version == "current" else directory / "snapshots" / version) / "MAP.md")
         versions[version] = {"elements": elements, "components": components, "intro": text(intro),
                              "notDescribed": not_described, "notDescribedCount": sum(not_described.values())}
@@ -215,7 +217,11 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
         if kind in {"element-added", "element-removed"}:
             signature = display(fact["element"]["signature"])
             member_kind = "method" if fact["element"]["kind"] == "method" else "attribute"
-            return f"{'+' if kind == 'element-added' else '-'} {member_kind if member else 'element'} {label}" + (f" {signature}" if signature != "not specified" else "")
+            heading = f"{'+' if kind == 'element-added' else '-'} {member_kind if member else 'element'} {label}"
+            rows = signature_rows(fact["element"], convert=display)
+            if rows:
+                return heading + "\n" + "\n".join(rows)
+            return heading + (f" {signature}" if signature != "not specified" else "")
         if kind == "element-renamed":
             before = name(fact["before"].rsplit(".", 1)[0], an)
             after = name(fact["after"].rsplit(".", 1)[0], bn)
@@ -228,6 +234,11 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
             return f"{label}" + (f" ({role})" if role else "") + f" moved from {before} to {after}."
         if kind == "note-changed" and field == "component":
             before, after = name(fact["before"], an), name(fact["after"], bn)
+        if kind == "element-changed":
+            overloaded = any(e.get("overloads") for e in (be.get(identifier), aligned.get(identifier)) if e)
+            block = change_block(fact, overloaded, display)
+            if block:
+                return f"~ {label} {field}\n{block}"
         return f"~ {label} {field}: {before} → {after}"
 
     entries = []
@@ -258,7 +269,7 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
         label = e["name"] if e else name(identifier)
         prose_entries = sorted(group, key=lambda e: (e["fact"].get("field") != "owner", e["fact"]["key"]))
         cards.append({"slug": "unexplained-" + re.sub(r"[^a-z0-9]+", "-", identifier.lower()).strip("-"),
-                      "title": label + " · unexplained change", "prose": "Nobody explained this change. The code shows: " + " ".join(e["text"].removeprefix("~ ").rstrip(".") + "." for e in prose_entries),
+                      "title": label + " · unexplained change", "prose": "Nobody explained this change. The code shows: " + " ".join(e["text"].removeprefix("~ ").rstrip(".") + ("\n" if "\n" in e["text"] else ".") for e in prose_entries),
                       "status": "needs-you", "tradeoff": "", "from": start, "to": end,
                       "entries": group, "seeds": [identifier], "unexplained": True, "image": None})
     for story in stories:

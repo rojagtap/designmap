@@ -30,6 +30,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 #map-art { padding-inline: 16px; }
 #undescribed { margin-top: 12px; color: var(--muted); font-size: 13px; }
 .system-intro p, .story-prose { white-space: pre-line; }
+.exact-changes li, .popup-change, .story.unexplained .story-prose { white-space: pre-wrap; }
 .exact-changes li.added { color: var(--good-text); }
 .exact-changes li.removed { color: var(--critical); }
 .element-card .kind-label { font-size: 10px; margin-top: 0; }

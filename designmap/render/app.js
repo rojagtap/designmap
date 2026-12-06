@@ -59,6 +59,11 @@
     const lines = entries.filter(e => e.element === id && e.member && !e.fact.type.startsWith('edge-'));
     return `<pre class="member-diff">${lines.map(e => `<span class="${e.fact.type === 'element-added' ? 'added' : e.fact.type === 'element-removed' ? 'removed' : 'changed'}">${esc(e.text)}</span>`).join('\n') || 'No methods or fields changed.'}</pre>`;
   }
+  // An overloaded member gets one row per declared overload, then its implementation if any.
+  const memberRows = m => (m.overloads.length
+    ? [...m.overloads.map(s => ['overload', s]), ...(m.signature ? [['implementation', m.signature]] : [])]
+    : [['', m.signature]]
+  ).map(([label, s]) => `<li><code>${esc(m.kind)} ${esc(m.name)}${label ? ' · ' + label : ''} ${esc(s)}</code></li>`);
   function openElement(id) {
     const e = entity(id);
     if (!e) return;
@@ -66,7 +71,7 @@
     if (!dialog.open) state.returnFocus = document.activeElement;
     const entries = pair().entries.filter(f => f.element === id);
     const stories = pair().cards.filter(c => c.entries.some(f => f.element === id) || c.seeds.includes(id));
-    dialog.innerHTML = `<button class="close" data-close aria-label="Close class popup">×</button><p class="kind-label">${esc(typeLabel(e))}</p><h2 id="popup-title">${typeIcon(e)} ${esc(e.name)}</h2><p>${esc(e.role)}</p>${entries.length ? `<p class="popup-change">Compared with ${state.a}, at ${state.b}: ${esc(entries.filter(f => !f.member).map(f => f.text).join(' '))}</p>${memberLines(id)}${stories.map(c => `<p><a href="compare.html?a=${state.a}&b=${state.b}#${esc(c.slug)}">Why: ${esc(c.title)}</a></p>`).join('')}` : ''}<details><summary>Methods and fields</summary><ul>${e.members.map(m => `<li><code>${esc(m.kind)} ${esc(m.name)} ${esc(m.signature)}</code></li>`).join('') || '<li>None.</li>'}</ul></details>`;
+    dialog.innerHTML = `<button class="close" data-close aria-label="Close class popup">×</button><p class="kind-label">${esc(typeLabel(e))}</p><h2 id="popup-title">${typeIcon(e)} ${esc(e.name)}</h2><p>${esc(e.role)}</p>${entries.length ? `<p class="popup-change">Compared with ${state.a}, at ${state.b}: ${esc(entries.filter(f => !f.member).map(f => f.text).join(' '))}</p>${memberLines(id)}${stories.map(c => `<p><a href="compare.html?a=${state.a}&b=${state.b}#${esc(c.slug)}">Why: ${esc(c.title)}</a></p>`).join('')}` : ''}<details><summary>Methods and fields</summary><ul>${e.members.flatMap(memberRows).join('') || '<li>None.</li>'}</ul></details>`;
     dialog.className = `class-popup kind-${shapeKind(e)}`;
     if (!dialog.open) dialog.showModal();
     if (page === 'map') history.replaceState(null,'',`#${encodeURIComponent(id)}`);

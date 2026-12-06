@@ -6,7 +6,9 @@ from pathlib import Path
 
 ELEMENT_KINDS = {"module", "class", "function", "method", "attribute"}
 EDGE_KINDS = {"extends", "imports", "uses-type", "calls-constructor", "contains"}
-COMPARE_FIELDS = ("kind", "signature", "bases", "decorators", "abstract")
+COMPARE_FIELDS = ("kind", "signature", "bases", "decorators", "abstract", "overloads")
+# Optional element fields an adapter may leave out, with the value that means "absent".
+OPTIONAL_FIELDS = {"overloads": []}
 NOTE_FIELDS = ("owner", "tier", "component", "name")
 
 
@@ -44,6 +46,11 @@ def validate_facts(data):
                     all(isinstance(item, str) for item in element[field]),
                     f"element {field} must be a list of text")
         require(type(element.get("abstract")) is bool, "abstract must be boolean")
+        # Declared overload signatures in source order; "signature" is the implementation's, or "" without one.
+        require("overloads" not in element or (
+            element["kind"] in {"function", "method", "class"} and isinstance(element["overloads"], list) and
+            element["overloads"] and all(isinstance(item, str) for item in element["overloads"])),
+            "element overloads must be a non-empty list of text on a function, method or class")
     for edge in data["edges"]:
         require(isinstance(edge, dict), "edge must be an object")
         require(isinstance(edge.get("src"), str) and edge["src"] in ids, "edge source must be an element")
