@@ -10,7 +10,7 @@
   const find = (version, id) => [...V[version].elements, ...V[version].components].find(e => e.id === id);
   const entity = id => find(state.b, id) || find(state.a, id);
   const shapeKind = e => e.kind === 'module' ? 'module' : e.tier === 2 ? 'helper' : e.kind;
-  const typeLabel = e => shapeKind(e) === 'interface' ? '«interface»' : shapeKind(e);
+  const typeLabel = e => shapeKind(e);
   const typeIcons = {module:'▣',component:'▣',class:'□',interface:'◇',adapter:'◧',helper:'●',function:'ƒ'};
   const typeIcon = e => typeIcons[shapeKind(e)] || '□';
   const countLabel = (n, noun) => `${n} ${noun}${n === 1 ? '' : noun === 'class' ? 'es' : 's'}`;
@@ -52,8 +52,8 @@
     const elements = version.elements.filter(e => component ? e.component === component.id : !version.components.some(c => c.id === e.component));
     $('map-cards').innerHTML = components + elements.map(e =>
       `<article class="card element-card ${change(e.id)}"><span class="card-status">${overallStatus(e.id)}</span><p class="kind-label">${esc(typeLabel(e))}</p><button class="element-title" data-element="${esc(e.id)}">${typeIcon(e)} ${esc(e.name)}</button><p>${esc(e.role)}</p></article>`
-    ).join('') || '<p>No described elements yet.</p>';
-    $('undescribed').textContent = version.notDescribedCount ? `${version.notDescribedCount} elements not described` : '';
+    ).join('') || '<p>No part of the code has a note yet.</p>';
+    $('undescribed').textContent = version.notDescribedCount ? `${version.notDescribedCount} parts of the code have no note yet` : '';
   }
   function memberLines(id, entries = pair().entries) {
     const lines = entries.filter(e => e.element === id && e.member && !e.fact.type.startsWith('edge-'));
@@ -71,24 +71,24 @@
     if (!dialog.open) state.returnFocus = document.activeElement;
     const entries = pair().entries.filter(f => f.element === id);
     const stories = pair().cards.filter(c => c.entries.some(f => f.element === id) || c.seeds.includes(id));
-    dialog.innerHTML = `<button class="close" data-close aria-label="Close class popup">×</button><p class="kind-label">${esc(typeLabel(e))}</p><h2 id="popup-title">${typeIcon(e)} ${esc(e.name)}</h2><p>${esc(e.role)}</p>${entries.length ? `<p class="popup-change">Compared with ${state.a}, at ${state.b}: ${esc(entries.filter(f => !f.member).map(f => f.text).join(' '))}</p>${memberLines(id)}${stories.map(c => `<p><a href="compare.html?a=${state.a}&b=${state.b}#${esc(c.slug)}">Why: ${esc(c.title)}</a></p>`).join('')}` : ''}<details><summary>Methods and fields</summary><ul>${e.members.flatMap(memberRows).join('') || '<li>None.</li>'}</ul></details>`;
+    dialog.innerHTML = `<button class="close" data-close aria-label="Close class popup">×</button><p class="kind-label">${esc(typeLabel(e))}</p><h2 id="popup-title">${typeIcon(e)} ${esc(e.name)}</h2><p>${esc(e.role)}</p>${entries.length ? `<p class="popup-change">What changed from ${state.a} to ${state.b}: ${esc(entries.filter(f => !f.member).map(f => f.text).join(' '))}</p>${memberLines(id)}${stories.map(c => `<p><a href="compare.html?a=${state.a}&b=${state.b}#${esc(c.slug)}">Why: ${esc(c.title)}</a></p>`).join('')}` : ''}<details><summary>Methods and fields</summary><ul>${e.members.flatMap(memberRows).join('') || '<li>None.</li>'}</ul></details>`;
     dialog.className = `class-popup kind-${shapeKind(e)}`;
     if (!dialog.open) dialog.showModal();
     if (page === 'map') history.replaceState(null,'',`#${encodeURIComponent(id)}`);
   }
   function storyCard(card) {
-    const status = {approved:card.tradeoff ? '✓ Accepted trade-off' : '✓ Approved','needs-you':'⚠ Needs you','waiting-for-reason':'Waiting for a reason'}[card.status] || card.status || 'Status not specified';
+    const status = {approved:card.tradeoff ? '✓ Approved, with a trade-off' : '✓ Approved',proposed:'⚠ Proposed, needs your approval','needs-you':'⚠ Needs your decision','waiting-for-reason':'Waiting for a reason'}[card.status] || card.status || 'Status not specified';
     return `<article class="card story ${card.unexplained ? 'unexplained' : ''}" id="${esc(card.slug)}"><div class="story-heading"><h2><a href="#${esc(card.slug)}">${esc(card.title || 'Title not specified')}</a></h2><span class="story-status">${esc(status)}</span></div><p class="story-prose">${esc(card.prose || 'Not described yet.')}</p>${image(card.image, card.title || 'Change diagram')}${card.seeds.map(id => {
       const element = entity(id);
       return element ? `<button data-element="${esc(id)}">${esc(element.name)}</button>` : '';
-    }).join(' ')}${card.tradeoff ? `<p class="tradeoff"><b>Trade-off:</b> ${esc(card.tradeoff)}</p>` : ''}<details class="finding exact-changes"><summary>Exact changes</summary><div class="body"><ul>${card.entries.map(e => `<li class="${e.text.startsWith('+') ? 'added' : e.text.startsWith('-') ? 'removed' : 'changed'}">${esc(e.text)}</li>`).join('')}</ul></div></details></article>`;
+    }).join(' ')}${card.tradeoff ? `<p class="tradeoff"><b>Trade-off:</b> ${esc(card.tradeoff)}</p>` : ''}<details class="finding exact-changes"><summary>Exact code changes</summary><div class="body"><ul>${card.entries.map(e => `<li class="${e.text.startsWith('+') ? 'added' : e.text.startsWith('-') ? 'removed' : 'changed'}">${esc(e.text)}</li>`).join('')}</ul></div></details></article>`;
   }
   function renderCompare() {
     const cards = pair().cards, unexplained = cards.filter(c => c.unexplained).length;
-    $('diff-headline').textContent = `${countLabel(cards.length-unexplained,'explained change')} and ${countLabel(unexplained,'unexplained change')} from ${state.a} to ${state.b}.`;
-    if (pair().notDescribedUnexplained) $('diff-headline').textContent += ` ${pair().notDescribedUnexplained} unexplained facts in not described elements.`;
-    $('delta-list').innerHTML = cards.map(storyCard).join('') || '<p class="card">There are no computed changes in this range.</p>';
-    $('agreement-diff').innerHTML = pair().mapDiff ? `<details class="card agreement-diff"><summary>What we agreed changed</summary><pre>${esc(pair().mapDiff)}</pre></details>` : '';
+    $('diff-headline').textContent = `From ${state.a} to ${state.b}: ${countLabel(cards.length-unexplained,'change')} with a story, ${unexplained} with no story yet.`;
+    if (pair().notDescribedUnexplained) $('diff-headline').textContent += ` ${pair().notDescribedUnexplained} more changes are in parts of the code that have no note yet.`;
+    $('delta-list').innerHTML = cards.map(storyCard).join('') || '<p class="card">No code changed between these two versions.</p>';
+    $('agreement-diff').innerHTML = pair().mapDiff ? `<details class="card agreement-diff"><summary>Changes to the design summary (MAP.md)</summary><pre>${esc(pair().mapDiff)}</pre></details>` : '';
     renderProgress();
   }
   function closePopup() { $('class-popup').close(); state.returnFocus?.focus(); }

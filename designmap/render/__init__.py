@@ -211,13 +211,14 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
             label = name(identifier.rsplit(".", 1)[0]) + " · " + identifier.rsplit(".", 1)[-1]
         kind = fact["type"]
         if kind.startswith("edge-"):
-            verb = {"imports": "imports", "extends": "extends", "uses-type": "uses type",
-                    "calls-constructor": "constructs"}[fact["kind"]]
+            verb = {"imports": "imports", "extends": "builds on (extends)", "uses-type": "uses the type",
+                    "calls-constructor": "creates a"}[fact["kind"]]
             return f"{label} {'now' if kind == 'edge-added' else 'no longer'} {verb} {name(fact['dst'])}."
         if kind in {"element-added", "element-removed"}:
             signature = display(fact["element"]["signature"])
-            member_kind = "method" if fact["element"]["kind"] == "method" else "attribute"
-            heading = f"{'+' if kind == 'element-added' else '-'} {member_kind if member else 'element'} {label}"
+            member_kind = "method" if fact["element"]["kind"] == "method" else "field"
+            action = "added" if kind == "element-added" else "removed"
+            heading = f"{'+' if kind == 'element-added' else '-'} {action} {member_kind + ' ' if member else ''}{label}"
             rows = signature_rows(fact["element"], convert=display)
             if rows:
                 return heading + "\n" + "\n".join(rows)
@@ -225,7 +226,7 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
         if kind == "element-renamed":
             before = name(fact["before"].rsplit(".", 1)[0], an)
             after = name(fact["after"].rsplit(".", 1)[0], bn)
-            return f"{label} changed code location from {before} to {after}."
+            return f"{label} moved in the code from {before} to {after}."
         field = fact["field"]
         before, after = display(fact["before"]), display(fact["after"])
         if kind == "note-changed" and field == "owner":
@@ -269,7 +270,7 @@ def pair_data(a, an, b, bn, report, stories, start, end, canonical, versions):
         label = e["name"] if e else name(identifier)
         prose_entries = sorted(group, key=lambda e: (e["fact"].get("field") != "owner", e["fact"]["key"]))
         cards.append({"slug": "unexplained-" + re.sub(r"[^a-z0-9]+", "-", identifier.lower()).strip("-"),
-                      "title": label + " · unexplained change", "prose": "Nobody explained this change. The code shows: " + " ".join(e["text"].removeprefix("~ ").rstrip(".") + ("\n" if "\n" in e["text"] else ".") for e in prose_entries),
+                      "title": label + " · change with no story yet", "prose": "No story explains this change yet. The code shows: " + " ".join(e["text"].removeprefix("~ ").rstrip(".") + ("\n" if "\n" in e["text"] else ".") for e in prose_entries),
                       "status": "needs-you", "tradeoff": "", "from": start, "to": end,
                       "entries": group, "seeds": [identifier], "unexplained": True, "image": None})
     for story in stories:

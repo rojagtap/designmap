@@ -262,15 +262,15 @@ class OverloadTest(unittest.TestCase):
                             "def read(key: int | str) -> bytes | str:\n    return b\"\"\n", "")
         self.assertNotEqual(plain, API)
         added = {e["fact"]["key"]: e["text"] for e in self.compare_page(plain, API)}
-        self.assertEqual(added["el+:pkg.api.read"], "+ element read\n"
+        self.assertEqual(added["el+:pkg.api.read"], "+ added read\n"
                                                     "  Overload        (key: int) -> bytes\n"
                                                     "  Overload        (key: str) -> str\n"
                                                     "  Implementation  (key: int | str) -> bytes | str")
         removed = {e["fact"]["key"]: e["text"] for e in self.compare_page(API, plain)}
-        self.assertTrue(removed["el-:pkg.api.read"].startswith("- element read\n  Overload        (key: int) -> bytes"))
+        self.assertTrue(removed["el-:pkg.api.read"].startswith("- removed read\n  Overload        (key: int) -> bytes"))
         # A stub has overload rows only; a member keeps its kind and class name.
         stub = {e["fact"]["key"]: e["text"] for e in self.compare_page(API.replace("Reader", "Other"), API)}
-        self.assertEqual(stub["el+:pkg.api.Reader.fetch"], "+ method Reader · fetch\n"
+        self.assertEqual(stub["el+:pkg.api.Reader.fetch"], "+ added method Reader · fetch\n"
                                                            "  Overload        (self, key: int) -> bytes\n"
                                                            "  Overload        (self, key: str) -> str")
 

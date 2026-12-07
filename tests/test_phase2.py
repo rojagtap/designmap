@@ -86,7 +86,7 @@ class PhaseTwoTest(unittest.TestCase):
         self.assertIn("Token refresher", missing["title"])
         self.assertIn("Push adapter", missing["prose"])
         self.assertIn("Executor", missing["prose"])
-        self.assertIn("code location from Push module to Executor module", missing["prose"])
+        self.assertIn("moved in the code from Push module to Executor module", missing["prose"])
         self.assertEqual(len(missing["entries"]), 4)
         self.assertTrue(any("MissingJob (unresolved)" in e["text"] for e in pair["entries"]))
 

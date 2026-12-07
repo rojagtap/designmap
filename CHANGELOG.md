@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Map and Compare use plain words: change lines say "added", "removed",
+  "creates a" and "moved in the code"; headings, status labels, counts and
+  the footer drop terms such as "element", "unexplained facts" and
+  "«interface»". Fact keys and data are unchanged.
+
 - Python `@overload` support: one element per function, with every declared
   overload signature in the new optional `overloads` field. `show`, `diff` and
   the Map popup display overloads; classes copy an overloaded `__init__`.
