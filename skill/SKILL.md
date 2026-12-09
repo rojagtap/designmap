@@ -10,6 +10,24 @@ infer tool facts. The user approves in chat, never through the read-only pages.
 Use `designmap --dir progress/design` in the feature's working directory.
 Keep context lean: use `show`, not raw JSON; read cards for involved components.
 
+## Write so it is easy to follow
+
+This applies to everything the user reads: MAP.md, note roles, stories, SVG
+labels and the question you ask.
+
+- Use plain, everyday words and short sentences. One idea per sentence.
+  Write the way you would explain it to a teammate at a whiteboard.
+- Start from the basics. Say what problem exists and why it matters before
+  you say what changed. Build each step on the one before it; do not skip steps.
+- Name things concretely. Say "the Executor calls the hook before each retry",
+  not "retry orchestration is decoupled via an injected callback".
+- Avoid jargon, buzzwords and abstract nouns. If a technical term is needed,
+  explain it in a few words the first time, or add it to the MAP.md glossary.
+- Prefer the active voice and say who does what.
+- Cut filler. Do not trade clarity for brevity: add a sentence when it helps.
+- Before sending, reread it as someone new to the code. If a sentence needs
+  a second read, rewrite it.
+
 ## Boundary: every decision handoff
 
 Design sync is forced whenever you are about to hand a decision to the user:
@@ -89,8 +107,11 @@ readability. If a diagram no longer matches the design, update or remove it.
 
 ## Stories
 
-Write 2–3 simple sentences: what was needed, what changed, what it means.
-Use names, not ids, in prose; include a trade-off sentence when one exists.
+Write 2–4 short, plain sentences, following "Write so it is easy to follow":
+what problem existed, what changed, and what it means for the code and its
+callers. Use names, not ids, in prose; include a trade-off sentence when one exists.
+For example: "Before, a failed send was retried with no way for callers to step
+in. Now the Executor calls a RetryHook before each retry. Callers must pass a hook."
 Use exact ids or fact keys only in claims. Header ends at the first blank line:
 
 ```text

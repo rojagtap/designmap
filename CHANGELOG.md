@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- design-sync skill: new writing rules so MAP.md, notes, stories, diagram
+  labels and questions use plain words, short sentences and start from the
+  basic problem before the change.
+
 - Map and Compare use plain words: change lines say "added", "removed",
   "creates a" and "moved in the code"; headings, status labels, counts and
   the footer drop terms such as "element", "unexplained facts" and
