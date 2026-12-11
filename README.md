@@ -1,81 +1,105 @@
-# designmap — Low-level design review for coding agents
+# designmap: stay in control of the design while your agent writes the code
 
-Review the low-level design your coding agent built by comparing exact code declarations with a saved snapshot.
+Coding agents work faster than you can follow. designmap makes your agent record every low-level design decision as a versioned map of the code with the reason for each change, and show it to you before you approve. Weeks later you can still answer "how did we get here?"
 
-Your agent gives `send()` a five-second default timeout. In **Compare**, you see the before-and-after signature next to the reason callers needed a time limit.
+![A real Claude Code session: turn on design-sync and ask for a change. Claude maps the design, writes the story and draws diagrams, then asks you. Labeled pages show the overview, the story, the before-and-after diagram and the exact code changes. You approve, Claude builds and checks it, asks for final approval, and saves the design as v3. Working time is sped up.](docs/media/designmap.gif)
 
-- Save the design you agreed on as a versioned snapshot.
-- Spot changes that don't have a story yet.
-- Read the map and review changes in your browser, offline.
+## The problem: comprehension debt
 
-<!-- Demo GIF: docs/media/design-review.gif — a change story beside the exact before-and-after declaration. -->
+You start a feature with a design in your head. Then the agent starts building, and the design starts to drift. Some drift is normal: real code forces decisions nobody could foresee. That happened long before AI agents.
 
-## Try a design map without installing
+What changed is the speed. An agent can make ten design decisions in an afternoon. Each one comes with a choice you approve, sometimes without reading closely, because it sounds right and it's hard to picture. Three days later the code is not what you had in mind, and you can't say which step took it there or why. People call this *comprehension debt* (or cognitive debt): the gap between how fast the code changes and how well you understand it.
 
-Use Python 3.11+. The Python core and renderer use only the standard library. Try the bundled project from a checkout or extracted source ZIP.
+designmap targets the part of this debt that hurts most in day-to-day development: the low-level design. Classes, functions, signatures and how they depend on each other.
+
+## How it works
+
+1. **The code is the source of truth.** `designmap extract` reads the source (Python, TypeScript, JavaScript or Java) and records exact declarations and relationships. The agent can't invent or edit these facts.
+2. **Every decision gets a story.** Before the agent hands you a design question, the `design-sync` skill makes it write a short story: what changed, why, the tradeoff, and exactly which declarations it covers.
+3. **Nothing changes unexplained.** `designmap cover` lists every change in the code that no story explains, so silent drift shows up.
+4. **You see it before you approve.** The agent draws diagrams: a class-level overview of the system, and a before-and-after picture for each change. `designmap render` builds offline pages: **Map** shows the overview, **Compare** shows each story with its diagram and the exact before-and-after declarations.
+5. **Every approved design is a version.** After you approve in chat, `designmap snapshot` saves `v1`, `v2`, ... The trail of versions and stories is your record of how the design got where it is.
+
+For a design that isn't built yet, the agent can write declaration stubs first (`skeleton`), and `verify` later checks that the real code matches what you approved.
+
+## Install
+
+Use Python 3.11+ on macOS or Linux. The core uses only the standard library. The JavaScript/TypeScript and Java parsers ship with the source and work offline (JS/TS needs Node.js; Java needs a JDK).
 
 ```sh
-git clone https://github.com/rojagtap/designmap-lld
-cd designmap-lld
+git clone https://github.com/rojagtap/designmap
+cd designmap
+python3 install.py --dry-run
+python3 install.py
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+The installer links the `designmap` CLI into `~/.local/bin` and the `design-sync` skill into Claude Code and Codex (it uses `CLAUDE_CONFIG_DIR` and `CODEX_HOME` when set). Keep the checkout in place. Restart your agent so it finds the skill. Use `--skip-skills` for the CLI only. For other agents, see the [skill setup guide](skill/README.md).
+
+## Use it with your agent
+
+You don't run designmap by hand. The `design-sync` skill tells your agent when and how to use it. Its rule: whenever the agent is about to hand you a decision (a question, a choice, an approval), it first updates the design map and gives you the links.
+
+**Turn it on once, then work as usual.** Start your request with the skill:
+
+> /design-sync Make every channel retry failed sends the same way, and show me diagrams.
+
+From then on the agent follows it at every step. The first time, it maps the current code (`designmap init`, `extract`), writes `MAP.md` (purpose, non-goals, glossary) and draws an overview. Whenever it reaches a design decision, for example "should retries live in each adapter or in the executor?", it doesn't just ask. It writes a story with the reason and the trade-off, draws a before-and-after diagram, runs `cover` and `render`, and sends you the question with links to **Map** and **Compare**. You decide with the evidence in front of you.
+
+**Approve in chat.** Say "approved, build it". The agent builds the change, checks the code against the design you approved (`verify`), marks the story approved and saves the next version (`v3`, `v4`, ...).
+
+**When you feel lost.** Open a fresh session and ask:
+
+> I thought we were doing X, but the code does Y. Using designmap, walk me through how the design went from v1 to v4. For each step, tell me what changed, why, and what else we could have done.
+
+The agent reads the snapshots, stories and `designmap diff v1 v4`. If a step was a mistake, you can see exactly where, and plan the way back instead of starting over.
+
+## Try it without an agent
+
+From the checkout, build the sample map in a temp folder:
+
+```sh
 sample=$(mktemp -d)
 python3 -m designmap --dir "$sample/design" init
 python3 -m designmap --dir "$sample/design" extract tests/fixtures/notify/v1/notify --lang python
 cp tests/fixtures/notify/v1/notes.json "$sample/design/notes.json"
 python3 -m designmap --dir "$sample/design" snapshot   # v1
 python3 -m designmap --dir "$sample/design" render
+open "$sample/design/site/index.html"                   # Linux: open it in your browser
 ```
 
-On macOS, run `open "$sample/design/site/index.html"`. On Linux, open that file in your browser.
+For a before-and-after in **Compare**, follow the [timeout walkthrough](DEMO.md). Other languages: [bundled fixtures](docs/reference.md#use-a-different-bundled-fixture).
 
-Open **Map** to see how the sample fits together. This run makes the baseline. For a before-and-after in **Compare**, try the [timeout demo](DEMO.md). Both generate the pages locally without an agent, Git repository, or server.
+## Commands
 
-Try the [JavaScript, TypeScript, or Java fixtures](docs/reference.md#use-a-different-bundled-fixture). JS/TS needs Node.js. Java needs `java` and `javac` (JDK 21 in CI). The parsers ship with the source and work offline.
+| Command | What it does |
+|---|---|
+| `init` | Create the design folder (default `./progress/design`) |
+| `extract SRC --lang python\|ts\|js\|java` | Record exact declarations and relationships from the code |
+| `snapshot` | Save the approved design as the next version |
+| `diff A B` | Show what changed between two versions, or `current` |
+| `cover A B` | List changes that no story explains, and stories that point at nothing |
+| `show QUERY` | Print a short card for one element or component |
+| `skeleton MODULE` | Print a module's declarations with empty bodies, to draft a proposal |
+| `verify` | Check proposed declarations against the real code |
+| `render` | Build the offline Map and Compare pages |
 
-## Install the CLI and design-sync skill
-
-From the downloaded checkout on macOS or Linux, preview the links:
-
-```sh
-python3 install.py --dry-run
-```
-
-If the destinations look right, install and check the CLI:
-
-```sh
-python3 install.py
-export PATH="$HOME/.local/bin:$PATH"
-designmap --help
-```
-
-The installer links `designmap` in `~/.local/bin` and `design-sync` in Claude Code and Codex. It uses `CLAUDE_CONFIG_DIR` and `CODEX_HOME` when set. Keep the checkout in place; updates are picked up through the links. Restart the agent so it can find the skill.
-
-Use `--skip-skills` for just the CLI. Use `--bin-dir`, `--claude-home`, or `--codex-home` to change where the links go. For manual install, copy `skill/` as `design-sync` into the provider's `skills/` directory and keep `designmap` on PATH. See the [skill setup guide](skill/README.md).
-
-To use the tool from the checkout, run `python3 -m designmap`. Or use the checkout launcher: run `chmod +x bin/designmap` if the source ZIP lost its executable bit, then `export PATH="$PWD/bin:$PATH"`. To uninstall, remove only the CLI and skill links you installed. Your design data stays.
-
-## Review a design change with your agent
-
-1. **Map one feature.** Run `designmap init`, then `designmap extract src --lang python`. Replace `src` with the actual source path. Use `--dir PATH` before or after the command to change the default `./progress/design` directory.
-2. **Agree on a baseline.** Ask: “Use `design-sync` to describe the main roles in this feature and show me the Map.” Once you agree, run `designmap snapshot` to save `v1`.
-3. **See what changed.** After the code changes, run `designmap diff v1 current`. Ask the agent to write stories that claim the exact changes. Run `designmap cover v1 current` for gaps and `designmap render` to update the offline view.
-4. **Review the evidence.** Open **Compare** for the explanation and exact changes. For a proposed design, the agent can use `skeleton` to draft declaration stubs before coding and `verify` to check them against the implementation. After the code is built and checked, give final approval in chat. Mark the stories approved and take one new snapshot.
-
-The source supplies declarations and relationships. The agent writes the design notes, stories, and optional diagrams. The [command and data reference](docs/reference.md) shows where each goes.
+All commands take `--dir PATH`. Full details: [command and data reference](docs/reference.md).
 
 ## Good to know
 
-- **Coverage isn't a review.** `cover` checks whether stories account for the changes. It doesn't judge their explanations. `verify` checks only proposed declarations. Run behavior tests separately.
-- **You approve in chat.** The CLI and offline pages do not approve for you. A snapshot records the design, not a patch. To undo code changes, use Git or edit the files.
-- **Design data can be private.** Facts, snapshots, and rendered pages can include local paths and private design details. Add custom design directories to `.gitignore` before extracting, and check exports before sharing.
-- **The installer won't replace unrelated files or links.** `install.py` sets up the skill. Running the `designmap` CLI doesn't install it.
+- **Coverage isn't a review.** `cover` checks that every change has a story, not that the story is right. `verify` checks declarations, not behavior. Keep running your tests.
+- **You approve in chat.** The CLI and the pages never approve anything. A snapshot records the design, not a patch: to undo code, use Git.
+- **Design data can be private.** Facts, snapshots and pages can contain local paths and private design details. Add the design folder to `.gitignore` if needed, and check exports before sharing.
 
 ## Docs and development
 
-- [Commands, data layout, and rendering](docs/reference.md) · [Design review demo](DEMO.md)
-- [design-sync skill](skill/SKILL.md) · [Dependencies and parser licenses](DEPENDENCIES.md) · [MIT license](LICENSE)
-- Related: [Local Agent Fleet](https://github.com/rojagtap/local-agent-fleet-cli) can help coordinate an independent review across agent CLIs. The skill doesn't need Fleet.
-- Related: [multi-repo-worktree-cli](https://github.com/rojagtap/multi-repo-worktree-cli) puts a feature's Git worktrees and Claude Code handoff in one folder. It installs separately.
+- [Command and data reference](docs/reference.md) · [Timeout walkthrough](DEMO.md) · [design-sync skill](skill/SKILL.md)
+- [Dependencies and parser licenses](DEPENDENCIES.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+- Run `python3 -m unittest` from the checkout. CI uses Python 3.11 and 3.14 with Node.js 24 and JDK 21.
 
-Run `python3 -m unittest` from the checkout. Tests use temporary fixtures. Adapter tests skip with a reason if their tools aren't installed. GitHub Actions uses Python 3.11 and 3.14 with Node.js 24 and JDK 21.
+## More tools for working with coding agents
 
-Contributor instructions live in `.ai/src/AGENTS.md`. The optional Exuno tool (formerly AgentSync, pinned to 0.47.0 in `.ai/exuno.yaml`) generates `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`. See [Contributing](CONTRIBUTING.md) for the update steps.
+- [Local Agent Fleet](https://github.com/rojagtap/fleet): one command for every coding agent you use. Ask a second vendor's agent to review a design story.
+- [agent-context-kit](https://github.com/rojagtap/agent-context-kit): start every session with less context. MCP servers off by default, hidden skills, hooks instead of long instructions.
+- [wstool](https://github.com/rojagtap/wstool): one folder per feature, with worktrees across repos and a briefing your agent reads at start.
