@@ -69,7 +69,7 @@ class PhaseFourTest(unittest.TestCase):
         declared = empty_notes()
         declared["renames"] = [{"from": "pkg.old.parse_times", "to": parser["id"]}]
         write_json(self.design / "notes.json", declared)
-        snapshot(self.design)
+        snapshot(self.design, force=True)
         before = (self.design / "snapshots" / "v2" / "notes.json").read_bytes()
         write_json(self.design / "notes.json", empty_notes())
         result = self.cli("cover", "v2", "current", "--json")
@@ -150,9 +150,9 @@ class PhaseFourTest(unittest.TestCase):
         # A later package-only version must not disappear just because the
         # preceding version also describes classes.
         write_json(self.design / "notes.json", read_json(FIXTURE / "v1" / "notes.json"))
-        snapshot(self.design)
+        snapshot(self.design, force=True)
         write_json(self.design / "notes.json", notes)
-        snapshot(self.design)
+        snapshot(self.design, force=True)
         site = render(self.design)
         data = json.loads((site.parent / "data.js").read_text().removeprefix("window.DesignData = ").removesuffix(";\n"))
         self.assertEqual({e["id"] for e in data["versions"]["v3"]["elements"]}, set(notes["elements"]))
@@ -174,7 +174,7 @@ class PhaseFourTest(unittest.TestCase):
         for version in range(4):
             facts["elements"][1]["signature"] = f"(self, step={version})"
             write_json(self.design / "facts.json", facts)
-            snapshot(self.design)
+            snapshot(self.design, force=True)
         site = render(self.design)
         data_path = site.parent / "data.js"
         self.assertLess(data_path.stat().st_size, 2_000_000)

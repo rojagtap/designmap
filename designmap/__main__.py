@@ -28,6 +28,8 @@ def parser():
             command.add_argument("--package-root")
             command.add_argument("--exclude", action="append", default=[])
             command.add_argument("--proposal", action="store_true")
+        elif name == "snapshot":
+            command.add_argument("--force", action="store_true", help="save despite unexplained changes")
         elif name == "skeleton":
             command.add_argument("module")
             command.add_argument("--lang", choices=["python", "java", "ts", "js"])
@@ -57,7 +59,7 @@ def run(args):
         write_json(directory / "facts.json", facts)
         print(f"Extracted {len(facts['elements'])} elements, {len(facts['edges'])} edges")
     elif args.command == "snapshot":
-        print(snapshot(directory))
+        print(snapshot(directory, force=args.force))
     elif args.command == "skeleton":
         facts, _ = current_state(directory, proposal=False)
         print(skeleton(facts, args.module, lang=args.lang), end="")

@@ -76,7 +76,7 @@ For a before-and-after in **Compare**, follow the [timeout walkthrough](DEMO.md)
 |---|---|
 | `init` | Create the design folder (default `./progress/design`) |
 | `extract SRC --lang python\|ts\|js\|java` | Record exact declarations and relationships from the code |
-| `snapshot` | Save the approved design as the next version |
+| `snapshot [--force]` | Save the approved design; refuse unexplained changes unless forced |
 | `diff A B` | Show what changed between two versions, or `current` |
 | `cover A B` | List changes that no story explains, and stories that point at nothing |
 | `show QUERY` | Print a short card for one element or component |

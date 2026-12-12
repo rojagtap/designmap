@@ -160,7 +160,7 @@ class PhaseThreeTest(unittest.TestCase):
     def test_snapshot_refusal_status_rewrite_and_verified_clear(self):
         snapshot(self.design)
         story = self.design / "stories" / "change.md"
-        story.write_text("title: Add a class\nfrom: v1\nto: current\nstatus: proposed\nclaims: notify.new.New\n\nKeep this prose exactly.\n", encoding="utf-8")
+        story.write_text("title: Add a class\nfrom: v1\nto: current\nstatus: proposed\nclaims: notify.new, notify.new.New\n\nKeep this prose exactly.\n", encoding="utf-8")
         self.stub("notify.new", "class New: ...\n")
         self.assertEqual(self.cli("snapshot").returncode, 1)
         self.assertEqual(sorted(p.name for p in (self.design / "snapshots").iterdir()), ["v1"])
@@ -222,7 +222,7 @@ class PhaseThreeTest(unittest.TestCase):
         self.assertEqual(snapshot(self.design), "v1")
         self.build("v2")
         write_json(self.design / "notes.json", read_json(FIXTURE / "v2" / "notes.json"))
-        self.assertEqual(snapshot(self.design), "v2")
+        self.assertEqual(snapshot(self.design, force=True), "v2")
         propose_retry(self.design)
         site = render(self.design)
         data = json.loads((site.parent / "data.js").read_text().removeprefix("window.DesignData = ").removesuffix(";\n"))
@@ -253,7 +253,7 @@ class PhaseThreeTest(unittest.TestCase):
         (self.design / "stories" / "token-move.md").write_text(
             "title: Move Token refresher\nfrom: v2\nto: current\nstatus: proposed\n"
             "claims: notify.core.executor.TokenRefresher, notify.adapters.push.TokenRefresher, "
-            "notify.adapters.push.PushAdapter.__init__\n\nThe core now owns refresh.\n", encoding="utf-8")
+            "notify.adapters.push.PushAdapter.__init__, notify.adapters.push\n\nThe core now owns refresh.\n", encoding="utf-8")
         self.approve()
         self.assertEqual(verify(self.design), [])
         self.assertEqual(snapshot(self.design), "v3")

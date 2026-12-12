@@ -52,7 +52,7 @@ class PhaseOneTest(unittest.TestCase):
         for version in ("v1", "v2", "v3"):
             write_json(self.design / "facts.json", self.facts[version])
             write_json(self.design / "notes.json", self.notes[version])
-            self.assertEqual(snapshot(self.design), version)
+            self.assertEqual(snapshot(self.design, force=True), version)
         shutil.copytree(FIXTURE / "v3" / "stories", self.design / "stories", dirs_exist_ok=True)
 
     def custom_extract(self, files):
@@ -313,7 +313,7 @@ class PhaseOneTest(unittest.TestCase):
         self.assertEqual((self.design / "snapshots" / "v1" / "MAP.md").read_text(), "User content")
         (self.design / "snapshots" / "v5").mkdir()
         with patch("designmap.storage.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "abc123\n", "")) as git:
-            self.assertEqual(snapshot(self.design), "v6")
+            self.assertEqual(snapshot(self.design, force=True), "v6")
             self.assertEqual(git.call_args.args[0][2], self.facts["v1"]["source_path"])
         self.assertEqual(read_json(self.design / "snapshots" / "v6" / "meta.json")["code_git_commit"], "abc123")
 

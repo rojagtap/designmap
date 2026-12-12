@@ -53,6 +53,7 @@ changes. Unexplained changes must be visible; never hide them with stale stubs.
    Map/cards and MAP.md from progress.
 5. Proposal approval in chat only sets story status to approved; it creates
    no version. Take one snapshot per task after build, verify and final chat approval.
+   Snapshot refuses unexplained changes: write stories and run `cover vN current`; use `snapshot --force` only to explicitly save anyway.
 
 ## Before asking
 

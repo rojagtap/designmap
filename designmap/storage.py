@@ -9,6 +9,7 @@ import subprocess
 
 from designmap.schema import empty_notes, load_state, read_json, validate_notes, write_json
 from designmap.extract import extract
+from designmap.cover import coverage
 from designmap.stories import read_stories
 
 
@@ -69,7 +70,7 @@ def verify(directory):
     return compare(planned, empty_notes(), built, empty_notes())
 
 
-def snapshot(directory):
+def snapshot(directory, force=False):
     directory = Path(directory)
     stories = [s for s in read_stories(directory) if s.get("to") == "current"]
     if any(s.get("status") == "proposed" for s in stories):
@@ -82,6 +83,12 @@ def snapshot(directory):
     if verify(directory):
         raise ValueError("proposal is not built; build and verify it before snapshotting")
     facts, notes = current_state(directory, proposal=False)
+    if numbers and not force:
+        last = f"v{max(numbers)}"
+        previous_facts, previous_notes = version_state(directory, last)
+        if coverage(previous_facts, previous_notes, facts, notes, stories, last, "current")["unexplained"]:
+            raise ValueError(f"unexplained changes since {last}; write stories, then run "
+                             f"designmap cover {last} current, or use designmap snapshot --force")
     commit = None
     diff_sha256 = None
     dirty = None

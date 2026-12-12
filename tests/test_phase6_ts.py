@@ -273,7 +273,7 @@ class TypeScriptTest(unittest.TestCase):
             shutil.copytree(FIXTURE / v, source, dirs_exist_ok=True)
             write_json(self.design / "facts.json", extract(source))
             write_json(self.design / "notes.json", self.notes[v])
-            self.assertEqual(snapshot(self.design), v)
+            self.assertEqual(snapshot(self.design, force=True), v)
         # Plan retries, excluding the unrelated token move from the executor stub.
         for module in ("notify.core.hooks", "notify.core.executor", "notify.adapters.email", "notify.adapters.chat"):
             stub = skeleton(self.facts["v3"], module)
@@ -306,7 +306,7 @@ class TypeScriptTest(unittest.TestCase):
             snapshot(self.design)
         for path in (self.design / "stories").glob("*.md"):
             path.write_text(path.read_text().replace("status: proposed", "status: approved"))
-        self.assertEqual(snapshot(self.design), "v3")
+        self.assertEqual(snapshot(self.design, force=True), "v3")
         self.assertEqual(list((self.design / "proposal").iterdir()), [])
         site = render(self.design, self.work / "site")
         self.assertTrue((Path(site).parent / "data.js").exists())

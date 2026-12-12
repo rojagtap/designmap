@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `snapshot` refuses changes that no story explains since the latest snapshot.
+  Write stories and check `cover`, or use `snapshot --force` to save anyway.
+  The first snapshot needs no stories; existing proposal refusals still apply.
+
 - design-sync skill: new writing rules so MAP.md, notes, stories, diagram
   labels and questions use plain words, short sentences and start from the
   basic problem before the change.

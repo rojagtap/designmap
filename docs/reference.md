@@ -11,7 +11,7 @@
 | `init` | Create missing notes, MAP and state directories without overwriting them |
 | `extract SOURCE --lang python\|ts\|js\|java` | Write exact facts; preserve notes |
 | `skeleton MODULE [--lang LANGUAGE]` | Print source declarations with stubbed bodies |
-| `snapshot` | Record an immutable vN state after chat approval |
+| `snapshot [--force]` | Record an immutable vN state after chat approval; refuse unexplained changes unless forced |
 | `diff A B [--json]` | Compare two versions, including live `current` |
 | `cover A B [--json]` | List story claims, unexplained facts and dangling references |
 | `show QUERY [--at VERSION]` | Read a compact element or component card |
@@ -28,6 +28,13 @@ behavior separately and use `cover` to surface other changes.
 
 `cover` and `verify` exit 2 for gaps or mismatches, 0 for success; invalid input
 exits 1. Proposed stories ending at `current` prevent snapshotting. Approving a proposal in chat does not create a snapshot. After implementation, verify and get final approval in chat, then mark the stories approved if needed and snapshot once. Snapshot also refuses a proposal that does not match the code. It records real code, clears proposals, and retargets stories ending at `current` to the new vN. The CLI cannot attest that the conversation or review took place.
+
+Snapshot refuses unexplained changes from the latest snapshot to `current` with
+exit code 1. Write stories for that range, then run `designmap cover vN current`
+(replace `vN` with the latest snapshot). Use `designmap snapshot --force` to save
+despite unexplained changes. This flag does not bypass proposed stories or an
+unbuilt proposal. The first snapshot needs no stories. Missing descriptions
+and dangling references alone do not trigger this snapshot refusal.
 
 ## Design-sync skill
 

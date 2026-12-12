@@ -29,7 +29,7 @@ class PhaseTwoTest(unittest.TestCase):
             self.notes[v] = read_json(FIXTURE / v / "notes.json")
             write_json(self.design / "facts.json", self.facts[v])
             write_json(self.design / "notes.json", self.notes[v])
-            snapshot(self.design)
+            snapshot(self.design, force=True)
         shutil.copytree(FIXTURE / "v3" / "stories", self.design / "stories", dirs_exist_ok=True)
 
     def data(self, out=None):
