@@ -1,5 +1,6 @@
 """Snapshot coverage refusals and the explicit override."""
 
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -12,8 +13,9 @@ from designmap.storage import initialize, snapshot
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REFUSAL = ("unexplained changes since v1; write stories, then run "
-           "designmap cover v1 current, or use designmap snapshot --force")
+REFUSAL = ("unexplained changes since v1:\n"
+           "  run (api.run): ~ signature () → (value) [unexplained]\n"
+           "write stories to explain these changes, or use designmap snapshot --force")
 
 
 class SnapshotCoverageTest(unittest.TestCase):
@@ -62,6 +64,72 @@ class SnapshotCoverageTest(unittest.TestCase):
         self.assertEqual(saved, extract(self.source))
         self.source.write_text("def run(value, other): pass\n", encoding="utf-8")
         self.assertEqual(snapshot(self.design, force=True), "v3")
+
+    def test_refusal_lists_constructor_change_hidden_by_proposal(self):
+        self.design = self.work / "constructor-design"
+        package = self.work / "pkg"
+        package.mkdir()
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        source = package / "api.py"
+        baseline = "class B: pass\nclass A:\n    def __init__(self): pass\n"
+        source.write_text(baseline, encoding="utf-8")
+        initialize(self.design)
+        write_json(self.design / "facts.json", extract(package))
+        self.assertEqual(snapshot(self.design), "v1")
+        proposal = self.design / "proposal/pkg/api.pyi"
+        proposal.parent.mkdir()
+        proposal.write_text(baseline + "def f(): ...\n", encoding="utf-8")
+        story = self.story(claim="pkg.api.f")
+        source.write_text(baseline.replace("def __init__(self): pass", "def __init__(self): self.b = B()")
+                          + "def f(): pass\n", encoding="utf-8")
+        verified = self.cli("verify")
+        self.assertEqual(verified.returncode, 0, verified.stderr)
+        self.assertEqual(verified.stdout, "built as approved\n")
+        covered = self.cli("cover", "v1", "current", "--json")
+        self.assertEqual(covered.returncode, 0, covered.stderr)
+        self.assertEqual(json.loads(covered.stdout)["unexplained"], [])
+        result = self.cli("snapshot")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("A (pkg.api.A): + calls-constructor pkg.api.B on member __init__ [unexplained]",
+                      result.stderr)
+        self.assertIn("write stories", result.stderr)
+        self.assertIn("designmap snapshot --force", result.stderr)
+        self.assertNotIn("designmap cover", result.stderr)
+        self.assertFalse((self.design / "snapshots/v2").exists())
+        self.assertIn("to: current\n", story.read_text())
+        self.assertTrue(proposal.exists())
+
+    def test_refusal_limits_details_to_ten_changes(self):
+        self.source.write_text("def run(): pass\n" + "".join(
+            f"def added_{i:02}(): pass\n" for i in range(13)), encoding="utf-8")
+        result = self.cli("snapshot")
+        self.assertEqual(result.returncode, 1)
+        for i in range(10):
+            self.assertIn(f"added_{i:02} (api.added_{i:02}): + element [unexplained]", result.stderr)
+        self.assertNotIn("api.added_10", result.stderr)
+        self.assertIn("and 3 more", result.stderr)
+
+    def test_incomplete_latest_snapshot_uses_newest_complete_baseline(self):
+        self.story()
+        self.assertEqual(snapshot(self.design), "v2")
+        (self.design / "snapshots/v5").mkdir()
+        self.source.write_text("def run(value, other): pass\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unexplained changes since v2"):
+            snapshot(self.design)
+        self.story(start="v2")
+        self.assertEqual(snapshot(self.design), "v6")
+
+    def test_no_complete_snapshot_skips_coverage(self):
+        baseline = self.design / "snapshots/v1"
+        for missing in ("facts.json", "notes.json"):
+            with self.subTest(missing=missing):
+                saved = (baseline / missing).read_bytes()
+                (baseline / missing).unlink()
+                self.assertEqual(snapshot(self.design), "v2")
+                for path in (self.design / "snapshots/v2").iterdir():
+                    path.unlink()
+                (self.design / "snapshots/v2").rmdir()
+                (baseline / missing).write_bytes(saved)
 
     def test_explained_changes_save_and_retarget_story(self):
         story = self.story()

@@ -10,6 +10,7 @@ import subprocess
 from designmap.schema import empty_notes, load_state, read_json, validate_notes, write_json
 from designmap.extract import extract
 from designmap.cover import coverage
+from designmap.diff import grouped_text
 from designmap.stories import read_stories
 
 
@@ -83,12 +84,21 @@ def snapshot(directory, force=False):
     if verify(directory):
         raise ValueError("proposal is not built; build and verify it before snapshotting")
     facts, notes = current_state(directory, proposal=False)
-    if numbers and not force:
-        last = f"v{max(numbers)}"
+    complete = [number for number in numbers if all(
+        (snapshots / f"v{number}" / name).is_file() for name in ("facts.json", "notes.json"))]
+    if complete and not force:
+        last = f"v{max(complete)}"
         previous_facts, previous_notes = version_state(directory, last)
-        if coverage(previous_facts, previous_notes, facts, notes, stories, last, "current")["unexplained"]:
-            raise ValueError(f"unexplained changes since {last}; write stories, then run "
-                             f"designmap cover {last} current, or use designmap snapshot --force")
+        report = coverage(previous_facts, previous_notes, facts, notes, stories, last, "current")
+        if report["unexplained"]:
+            unexplained = [entry["fact"] for entry in report["facts"] if not entry["stories"]]
+            lines = grouped_text(unexplained[:10], previous_facts, previous_notes, facts, notes,
+                                 {fact["key"]: [] for fact in unexplained[:10]})
+            if len(unexplained) > 10:
+                lines.append(f"and {len(unexplained) - 10} more")
+            details = "\n".join("  " + line for line in lines)
+            raise ValueError(f"unexplained changes since {last}:\n{details}\n"
+                             "write stories to explain these changes, or use designmap snapshot --force")
     commit = None
     diff_sha256 = None
     dirty = None

@@ -86,6 +86,8 @@ For a before-and-after in **Compare**, follow the [timeout walkthrough](DEMO.md)
 
 All commands take `--dir PATH`. Full details: [command and data reference](docs/reference.md).
 
+`snapshot` refuses to save a version while some change has no story, and lists those changes. Write stories for them, or use `snapshot --force`.
+
 ## Good to know
 
 - **Coverage isn't a review.** `cover` checks that every change has a story, not that the story is right. `verify` checks declarations, not behavior. Keep running your tests.

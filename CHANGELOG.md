@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- `snapshot` refuses changes that no story explains since the latest snapshot.
-  Write stories and check `cover`, or use `snapshot --force` to save anyway.
+- `snapshot` refuses changes that no story explains since the latest complete
+  snapshot. Its refusal lists up to 10 unexplained real-code changes, including
+  changes hidden by proposals in `cover`, with a count of any remaining changes.
+  Write stories, or use `snapshot --force` to save anyway. Incomplete snapshot
+  folders are skipped for coverage but still count toward version numbering.
   The first snapshot needs no stories; existing proposal refusals still apply.
 
 - design-sync skill: new writing rules so MAP.md, notes, stories, diagram
