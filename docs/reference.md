@@ -30,8 +30,8 @@ behavior separately and use `cover` to surface other changes.
 exits 1. Proposed stories ending at `current` prevent snapshotting. Approving a proposal in chat does not create a snapshot. After implementation, verify and get final approval in chat, then mark the stories approved if needed and snapshot once. Snapshot also refuses a proposal that does not match the code. It records real code, clears proposals, and retargets stories ending at `current` to the new vN. The CLI cannot attest that the conversation or review took place.
 
 Snapshot refuses unexplained changes from the latest snapshot to `current` with
-exit code 1. Write stories for that range, then run `designmap cover vN current`
-(replace `vN` with the latest snapshot). Use `designmap snapshot --force` to save
+exit code 1. The refusal message lists the unexplained changes. Write stories
+for those changes, or use `designmap snapshot --force` to save
 despite unexplained changes. This flag does not bypass proposed stories or an
 unbuilt proposal. The first snapshot needs no stories. Missing descriptions
 and dangling references alone do not trigger this snapshot refusal.

@@ -1,6 +1,6 @@
 # designmap: stay in control of the design while your agent writes the code
 
-Coding agents work faster than you can follow. designmap makes your agent record every low-level design decision as a versioned map of the code with the reason for each change, and show it to you before you approve. Weeks later you can still answer "how did we get here?"
+Coding agents work faster than you can follow, and the code evolves faster than the diagrams. designmap makes your agent record every low-level design decision as a versioned map of the code with the reason for each change, and show it to you before you approve. Weeks later you can still answer "how did we get here?"
 
 ![A real Claude Code session: turn on design-sync and ask for a change. Claude maps the design, writes the story and draws diagrams, then asks you. Labeled pages show the overview, the story, the before-and-after diagram and the exact code changes. You approve, Claude builds and checks it, asks for final approval, and saves the design as v3. Working time is sped up.](docs/media/designmap.gif)
 
